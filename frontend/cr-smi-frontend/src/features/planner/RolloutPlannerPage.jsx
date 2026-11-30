@@ -218,20 +218,21 @@ export default function RolloutPlannerPage() {
 
   const renderStageBadge = (status) => {
     const val = (status || "PENDING").toUpperCase();
-    if (val === "PASS") return <span className="badge-success">Pass</span>;
-    if (val === "FAIL") return <span className="badge-danger">Fail</span>;
+    if (val === "PASS")
+      return <span className="badge badge-success">Pass</span>;
+    if (val === "FAIL") return <span className="badge badge-danger">Fail</span>;
     if (val === "IN_PROGRESS")
-      return <span className="badge-info">In Progress</span>;
+      return <span className="badge badge-info">In Progress</span>;
     if (val === "BLOCKED")
-      return <span className="badge-warning">Blocked</span>;
-    return <span className="badge-neutral">Pending</span>;
+      return <span className="badge badge-warning">Blocked</span>;
+    return <span className="badge badge-neutral">Pending</span>;
   };
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {banner && (
         <div
-          className={`fixed top-4 left-4 lg:left-68 z-50 max-w-md w-full p-4 rounded-xl border shadow-lg flex items-center justify-between gap-4 text-sm font-medium transition-all ${
+          className={`fixed top-4 right-4 lg:left-68 z-50 max-w-md w-full p-4 rounded-xl border shadow-lg flex items-center justify-between gap-4 text-sm font-medium transition-all ${
             banner.type === "success"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
               : "bg-red-50 border-red-200 text-red-800"
@@ -304,7 +305,9 @@ export default function RolloutPlannerPage() {
               </button>
             </div>
             {filters.filterByDate && (
-              <span className="badge-info">Filtered Date: {selectedDate}</span>
+              <span className="badge badge-info">
+                Filtered Date: {selectedDate}
+              </span>
             )}
           </div>
 
@@ -503,7 +506,9 @@ export default function RolloutPlannerPage() {
                           </button>
                         </td>
                         <td>
-                          <span className="badge-neutral">{row.nodeType}</span>
+                          <span className="badge badge-neutral">
+                            {row.nodeType}
+                          </span>
                         </td>
                         <td className="font-mono text-xs text-slate-500">
                           {row.fromVersion ?? row.currentVersion ?? "—"}
@@ -571,7 +576,7 @@ export default function RolloutPlannerPage() {
                     {selectedCrHistory.cr.crNumber} — History
                   </h3>
                   {selectedCrHistory.cr.status && (
-                    <span className="badge-info">
+                    <span className="badge badge-info">
                       {selectedCrHistory.cr.status}
                     </span>
                   )}
