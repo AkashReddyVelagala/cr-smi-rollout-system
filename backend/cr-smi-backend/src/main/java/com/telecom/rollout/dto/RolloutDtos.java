@@ -25,7 +25,8 @@ public class RolloutDtos {
     public record UpdateCrStatusRequest(
             @NotNull CrStatus status,
             @NotBlank String reason,
-            @NotBlank String performedBy
+            @NotBlank String performedBy,
+            @NotNull ExecutionMode executionMode
     ) {}
 
     public record UpdateNodeExecutionRequest(

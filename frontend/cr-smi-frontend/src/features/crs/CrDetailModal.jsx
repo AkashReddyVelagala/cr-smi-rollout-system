@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   X,
@@ -16,48 +16,62 @@ import {
   raiseSrFromCr,
 } from "../../store/slices/crSlice";
 
-export default function CrDetailModal({ crSummary, nodes = [], onClose }) {
+export default function CrDetailModal({
+  crSummary,
+  nodes = [],
+  initialExecutionId = null,
+  onClose,
+}) {
   const dispatch = useDispatch();
-  const { activeCrDetail, loadingDetail } = useSelector((state) => state.crs);
+  const {
+    activeCrDetail,
+    loadingDetail,
+    executions: allExecutions,
+  } = useSelector((state) => state.crs);
 
   // Unwrap nested .summary object returned by GET /api/v1/crs/{id}
   const detailSource = activeCrDetail?.summary ?? activeCrDetail ?? {};
   const fallbackSource = crSummary?.summary ?? crSummary ?? {};
   const cr = { ...fallbackSource, ...detailSource };
 
-  const crId = cr?.id ?? cr?.crId;
-  const auditLogs = activeCrDetail?.auditLogs || activeCrDetail?.history || [];
-  const modalNodes =
-    activeCrDetail?.nodes || activeCrDetail?.executions || nodes;
+  const crId = cr.id ?? cr.crId ?? null;
+  const crNumber = cr.crNumber ?? "";
 
-  // Overall CR Status state (sync when async detail loads)
-  const [crStatus, setCrStatus] = useState(cr?.status || "IN_PROGRESS");
+  // 1. Keep ALL hooks at the top BEFORE any conditional returns
+  const modalNodes = useMemo(() => {
+    const detailNodes = activeCrDetail?.nodes || activeCrDetail?.executions;
+    if (Array.isArray(detailNodes) && detailNodes.length > 0)
+      return detailNodes;
+    if (Array.isArray(nodes) && nodes.length > 0) return nodes;
+    return (allExecutions || []).filter(
+      (e) =>
+        (crId && String(e.crId) === String(crId)) ||
+        (crNumber && e.crNumber === crNumber),
+    );
+  }, [activeCrDetail, nodes, allExecutions, crId, crNumber]);
+
+  const [crStatus, setCrStatus] = useState(cr.status || "IN_PROGRESS");
   const [executionMode, setExecutionMode] = useState(
-    cr?.executionMode || "MANUAL",
+    cr.executionMode || "MANUAL",
   );
   const [crReason, setCrReason] = useState("");
 
-  // Node Stage Update state
-  const [selectedExecutionId, setSelectedExecutionId] = useState(
-    modalNodes[0]?.executionId ?? modalNodes[0]?.id ?? "",
-  );
+  const [selectedExecutionId, setSelectedExecutionId] = useState("");
   const [stage, setStage] = useState("PRE_CHECK");
   const [stageStatus, setStageStatus] = useState("PASS");
   const [overrideGuard, setOverrideGuard] = useState(false);
   const [stageReason, setStageReason] = useState("");
 
-  // Standalone Audit Note state
   const [noteText, setNoteText] = useState("");
 
-  // Inline Raise SR state
   const [showSrForm, setShowSrForm] = useState(false);
-  const [srNodeId, setSrNodeId] = useState(modalNodes[0]?.nodeId ?? "");
+  const [srNodeId, setSrNodeId] = useState("");
   const [severity, setSeverity] = useState("S2");
   const [srSummary, setSrSummary] = useState("");
 
+  // 2. Conditional returns come AFTER all hooks
   if (!crSummary && !activeCrDetail) return null;
 
-  // Wait until async fetchCrDetail finishes before rendering form data
   if (loadingDetail && !activeCrDetail) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
@@ -70,6 +84,15 @@ export default function CrDetailModal({ crSummary, nodes = [], onClose }) {
       </div>
     );
   }
+
+  const auditLogs = activeCrDetail?.auditLogs || activeCrDetail?.history || [];
+  const activeExecutionId =
+    selectedExecutionId ||
+    initialExecutionId ||
+    modalNodes[0]?.executionId ||
+    modalNodes[0]?.id ||
+    "";
+  const activeSrNodeId = srNodeId || modalNodes[0]?.nodeId || "";
 
   const handleSaveCrStatus = async (e) => {
     if (e) e.preventDefault();
@@ -93,12 +116,12 @@ export default function CrDetailModal({ crSummary, nodes = [], onClose }) {
 
   const handleSaveNodeStage = async (e) => {
     e.preventDefault();
-    if (!selectedExecutionId) return;
+    if (!activeExecutionId) return;
     try {
       await dispatch(
         updateNodeStageFromCr({
           crId,
-          executionId: selectedExecutionId,
+          executionId: activeExecutionId,
           stage,
           status: stageStatus,
           overrideGuard,
@@ -134,7 +157,7 @@ export default function CrDetailModal({ crSummary, nodes = [], onClose }) {
       await dispatch(
         raiseSrFromCr({
           crId,
-          nodeId: srNodeId || undefined,
+          nodeId: activeSrNodeId || undefined,
           severity,
           summary: srSummary.trim(),
           assignedEngineer: cr.ownerName || "Operations NetOps",
@@ -296,7 +319,7 @@ export default function CrDetailModal({ crSummary, nodes = [], onClose }) {
                     Impacted Node
                   </label>
                   <select
-                    value={srNodeId}
+                    value={activeSrNodeId}
                     onChange={(e) => setSrNodeId(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                   >
@@ -351,7 +374,7 @@ export default function CrDetailModal({ crSummary, nodes = [], onClose }) {
                       Node
                     </label>
                     <select
-                      value={selectedExecutionId}
+                      value={activeExecutionId}
                       onChange={(e) => setSelectedExecutionId(e.target.value)}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono bg-white"
                     >

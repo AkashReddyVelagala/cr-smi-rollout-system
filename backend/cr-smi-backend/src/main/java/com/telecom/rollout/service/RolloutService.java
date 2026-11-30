@@ -121,6 +121,7 @@ public class RolloutService {
                 .orElseThrow(() -> new EntityNotFoundException("CR not found: " + crId));
         String prev = cr.getStatus().name();
         cr.setStatus(req.status());
+        cr.setExecutionMode(req.executionMode());
         crRepository.save(cr);
 
         auditService.record("CR", crId, "CR_STATUS_UPDATED", prev, req.status().name(),

@@ -23,6 +23,7 @@ export default function CrListPage() {
 
   const [selectedCrSummary, setSelectedCrSummary] = useState(null);
   const [isCreateCrOpen, setIsCreateCrOpen] = useState(false);
+  const [preselectedExecutionId, setPreselectedExecutionId] = useState(null);
 
   useEffect(() => {
     dispatch(fetchCrListData());
@@ -37,31 +38,27 @@ export default function CrListPage() {
     return () => clearTimeout(timer);
   }, [banner, dispatch]);
 
-  const handleOpenCrModal = async (rawCr) => {
+  const handleOpenCrModal = async (rawCr, targetExecutionId = null) => {
     const cr = rawCr?.summary ?? rawCr;
     const targetId = cr?.id ?? cr?.crId;
+
+    // Ensure crNodes is always attached even if opened from raw CR or location.state
+    const attachedNodes =
+      rawCr?.crNodes ||
+      executions.filter(
+        (e) =>
+          (targetId && String(e.crId) === String(targetId)) ||
+          e.crNumber === cr?.crNumber,
+      );
+
     dispatch(clearActiveCrDetail());
-    setSelectedCrSummary(cr);
+    setPreselectedExecutionId(targetExecutionId);
+    setSelectedCrSummary({ ...cr, crNodes: attachedNodes });
+
     if (targetId) {
       await dispatch(fetchCrDetail(targetId));
     }
   };
-
-  // Auto-open CR modal when redirected from Rollout Planner with state
-  useEffect(() => {
-    if (location.state?.action === "UPDATE_CR" && crs.length > 0) {
-      const matched = crs.find((item) => {
-        const c = item.summary ?? item;
-        return (
-          String(c.id ?? c.crId) === String(location.state.crId) ||
-          c.crNumber === location.state.crNumber
-        );
-      });
-      if (matched) {
-        handleOpenCrModal(matched);
-      }
-    }
-  }, [location.state, crs]);
 
   const handleCloseCrModal = () => {
     setSelectedCrSummary(null);
@@ -112,6 +109,21 @@ export default function CrListPage() {
       };
     });
   }, [crs, executions]);
+
+  // Auto-open CR modal when redirected from Rollout Planner with state
+  useEffect(() => {
+    if (location.state?.action === "UPDATE_CR" && enrichedCrs.length > 0) {
+      const matched = enrichedCrs.find(
+        (c) =>
+          (location.state.crId &&
+            String(c.id ?? c.crId) === String(location.state.crId)) ||
+          (location.state.crNumber && c.crNumber === location.state.crNumber),
+      );
+      if (matched) {
+        handleOpenCrModal(matched, location.state.executionId);
+      }
+    }
+  }, [location.state, enrichedCrs]);
 
   const filteredCrs = useMemo(() => {
     return enrichedCrs.filter((cr) => {
@@ -166,7 +178,7 @@ export default function CrListPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       {banner && (
         <div
-          className={`fixed top-4 left-4 lg:left-68 z-50 max-w-md w-full p-4 rounded-xl border shadow-lg flex items-center justify-between gap-4 text-sm font-medium transition-all ${
+          className={`fixed top-4 right-4 lg:right-68 z-60 max-w-md w-full p-4 rounded-xl border shadow-lg flex items-center justify-between gap-4 text-sm font-medium transition-all ${
             banner.type === "success"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
               : "bg-red-50 border-red-200 text-red-800"
@@ -445,6 +457,7 @@ export default function CrListPage() {
         <CrDetailModal
           crSummary={selectedCrSummary}
           nodes={selectedCrSummary.crNodes || []}
+          initialExecutionId={preselectedExecutionId}
           onClose={handleCloseCrModal}
         />
       )}
