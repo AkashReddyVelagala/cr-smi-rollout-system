@@ -2,8 +2,9 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Provider } from "react-redux";
 import { store } from "./store/store";
 import AppLayout from "./components/layout/AppLayout";
-import LoadDataPage from "./features/LoadDataPage";
+import LoadDataPage from "./features/LoadData/LoadDataPage";
 import RolloutPlannerPage from "./features/planner/RolloutPlannerPage";
+import CrListPage from "./features/crs/CrListPage";
 
 const ScreenPlaceholder = ({ title }) => (
   <div className="app-card app-card-body text-center py-16">
@@ -23,10 +24,7 @@ export default function App() {
               path="/dashboard"
               element={<ScreenPlaceholder title="Dashboard" />}
             />
-            <Route
-              path="/crs"
-              element={<ScreenPlaceholder title="CR List" />}
-            />
+            <Route path="/crs" element={<CrListPage />} />
             <Route path="/planner" element={<RolloutPlannerPage />} />
             <Route
               path="/srs"

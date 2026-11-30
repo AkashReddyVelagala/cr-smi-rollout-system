@@ -15,7 +15,7 @@ import {
   fetchImportHistory,
   resetImport,
   dismissBanner,
-} from "../store/slices/importSlice";
+} from "../../store/slices/importSlice";
 
 export default function LoadDataPage() {
   const dispatch = useDispatch();
