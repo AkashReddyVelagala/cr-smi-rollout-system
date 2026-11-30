@@ -84,20 +84,20 @@ export default function LoadDataPage() {
   const renderValidationBadge = (status) => {
     if (status === "VALID") {
       return (
-        <span className="badge-success">
+        <span className="badge badge-success">
           <CheckCircle2 className="w-3.5 h-3.5" /> Valid
         </span>
       );
     }
     if (status === "WARNING") {
       return (
-        <span className="badge-warning">
+        <span className="badge badge-warning">
           <AlertTriangle className="w-3.5 h-3.5" /> Warning
         </span>
       );
     }
     return (
-      <span className="badge-danger">
+      <span className="badge badge-danger">
         <XCircle className="w-3.5 h-3.5" /> Error
       </span>
     );
@@ -215,13 +215,13 @@ export default function LoadDataPage() {
             </div>
 
             <div className="flex items-center gap-2.5">
-              <span className="badge-success">
+              <span className="badge badge-success">
                 Valid: {previewData.validCount}
               </span>
-              <span className="badge-warning">
+              <span className="badge badge-warning">
                 Warnings: {previewData.warningCount}
               </span>
-              <span className="badge-danger">
+              <span className="badge badge-danger">
                 Errors: {previewData.errorCount}
               </span>
             </div>
@@ -271,7 +271,9 @@ export default function LoadDataPage() {
                       {row.nodeName}
                     </td>
                     <td>
-                      <span className="badge-neutral">{row.nodeType}</span>
+                      <span className="badge badge-neutral">
+                        {row.nodeType}
+                      </span>
                     </td>
                     <td className="font-mono text-xs">
                       {row.currentVersion || "—"} →{" "}
@@ -352,8 +354,8 @@ export default function LoadDataPage() {
                       <span
                         className={
                           log.stage === "IMPORT_COMMIT"
-                            ? "badge-success"
-                            : "badge-neutral"
+                            ? "badge badge-success"
+                            : "badge badge-neutral"
                         }
                       >
                         {log.stage === "IMPORT_COMMIT"

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { X, CalendarPlus, CheckSquare, Square, Loader2 } from "lucide-react";
 import {
@@ -26,6 +26,7 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
   const [windowStart, setWindowStart] = useState(`${defaultDate}T22:00`);
   const [windowEnd, setWindowEnd] = useState(`${defaultDate}T04:00`);
   const [executionMode, setExecutionMode] = useState("MANUAL");
+  const [rackNodeTypes, setRackNodeTypes] = useState([]);
 
   // Fetch Racks whenever Site changes
   useEffect(() => {
@@ -43,6 +44,16 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
       fetchNodesByRack({ rackId: selectedRackId, nodeType: nodeTypeFilter }),
     );
   }, [selectedRackId, nodeTypeFilter, dispatch]);
+
+  const availableNodeTypes = useMemo(() => {
+    if (!selectedRackId) return [];
+    if (nodeTypeFilter === 'ALL') {
+      return Array.from(
+        new Set(modalNodes.map((n) => n.nodeType).filter(Boolean))
+      );
+    }
+    return rackNodeTypes;
+  }, [selectedRackId, nodeTypeFilter, modalNodes, rackNodeTypes]);
 
   if (!isOpen) return null;
 
@@ -245,22 +256,24 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
                 Node Type
               </label>
               <select
+                disabled={!selectedRackId || loadingTopology}
                 value={nodeTypeFilter}
-                onChange={(e) => setNodeTypeFilter(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                onChange={(e) => {
+                  setNodeTypeFilter(e.target.value);
+                  setSelectedNodeIds([]);
+                }}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white disabled:bg-slate-100"
               >
-                <option value="ALL">All</option>
-                <option value="SPINE">SPINE</option>
-                <option value="LEAF">LEAF</option>
-                <option value="SWITCH">SWITCH</option>
-                <option value="CM">CM</option>
-                <option value="MASTER">MASTER</option>
-                <option value="WORKER">WORKER</option>
-                <option value="SMF">SMF</option>
-                <option value="KVM">KVM</option>
-                <option value="UPF">UPF</option>
-                <option value="WORKER">WORKER</option>
-                <option value="CIMC">CIMC</option>
+                <option value="ALL">
+                  {loadingTopology && selectedRackId
+                    ? "Loading Node Types..."
+                    : "All Node Types"}
+                </option>
+                {availableNodeTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -323,7 +336,9 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
                         <span className="font-mono text-xs font-bold text-slate-900">
                           {node.nodeName}
                         </span>
-                        <span className="badge-neutral">{node.nodeType}</span>
+                        <span className="badge badge-neutral">
+                          {node.nodeType}
+                        </span>
                       </div>
                       <span className="font-mono text-xs text-slate-500">
                         {node.currentVersion} →{" "}
