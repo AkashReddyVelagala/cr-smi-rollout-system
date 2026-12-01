@@ -39,8 +39,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: ${FRONTEND_IMAGE_NAME}:${IMAGE_TAG}
-    container_name: ${FRONTEND_IMAGE_NAME}
+    image: ${FRONTEND_IMAGE}:${IMAGE_TAG}
+    container_name: ${FRONTEND_IMAGE}
     restart: unless-stopped
     depends_on:
       - backend

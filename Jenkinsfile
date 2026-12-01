@@ -9,6 +9,7 @@ pipeline {
         BACKEND_HOST_PORT = '8080'
         FRONTEND_HOST_PORT = '3000'
         // Safe: Only references the Credential IDs stored inside Jenkins
+        POSTGRES_DB       = 'cr_smi_db'
         POSTGRES_USER     = credentials('cr-smi-db-user')
         POSTGRES_PASSWORD = credentials('cr-smi-db-password')
     }
