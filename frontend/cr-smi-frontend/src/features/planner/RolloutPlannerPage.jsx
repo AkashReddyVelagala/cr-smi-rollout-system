@@ -128,7 +128,7 @@ export default function RolloutPlannerPage() {
         action: "UPDATE_CR",
         crId: target.crId || target.id,
         crNumber: target.crNumber,
-        executionId: target.executionId ?? target.id,
+        executionId: rowOrCr.executions[0].executionId ?? target.id,
         nodeName: target.nodeName,
       },
     });
@@ -334,7 +334,7 @@ export default function RolloutPlannerPage() {
                 return (
                   <div
                     key={`empty-${idx}`}
-                    className="min-h-[84px] rounded-lg bg-slate-50/40"
+                    className="min-h-21 rounded-lg bg-slate-50/40"
                   />
                 );
               const isSelected =
@@ -344,7 +344,7 @@ export default function RolloutPlannerPage() {
                   key={cell.dateStr}
                   type="button"
                   onClick={() => dispatch(setSelectedDate(cell.dateStr))}
-                  className={`min-h-[84px] p-2 rounded-lg border text-left flex flex-col justify-between transition-colors ${
+                  className={`min-h-21 p-2 rounded-lg border text-left flex flex-col justify-between transition-colors ${
                     isSelected
                       ? "border-blue-600 bg-blue-50/60"
                       : "border-slate-200 hover:border-blue-400 bg-white"
@@ -425,7 +425,7 @@ export default function RolloutPlannerPage() {
             <option value="FAIL">Failed</option>
           </select>
 
-          <div className="relative ml-auto min-w-[220px]">
+          <div className="relative ml-auto min-w-55">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"

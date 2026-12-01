@@ -7,7 +7,6 @@ import {
   AlertCircle,
   UploadCloud,
   Search,
-  Bell,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -26,7 +25,7 @@ export default function AppLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
-      <aside className="w-64 bg-white border-r border-slate-200 flex flex-col flex-shrink-0">
+      <aside className="w-64 bg-white border-r border-slate-200 flex flex-col shrink-0">
         <div className="h-16 flex items-center px-6 border-b border-slate-200 gap-3">
           <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
             <Activity className="w-5 h-5 text-white" />
@@ -54,7 +53,7 @@ export default function AppLayout() {
                 }`
               }
             >
-              <Icon className="w-4 h-4 flex-shrink-0" />
+              <Icon className="w-4 h-4 shrink-0" />
               {label}
             </NavLink>
           ))}
@@ -62,7 +61,7 @@ export default function AppLayout() {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-8 flex items-center justify-between flex-shrink-0">
+        <header className="h-16 bg-white border-b border-slate-200 px-8 flex items-center justify-between shrink-0">
           <h1 className="text-lg font-bold text-slate-900">{currentTitle}</h1>
           <div className="flex items-center gap-5">
             <div className="relative">
@@ -70,15 +69,11 @@ export default function AppLayout() {
               <input
                 type="text"
                 placeholder="Search CR, Site, Rack, Node..."
-                className="form-input pl-9 w-64 bg-slate-50 text-xs"
+                className="form-input pl-9 w-84 bg-slate-50 text-xs"
               />
             </div>
-            <button className="relative text-slate-500 hover:text-slate-700">
-              <Bell className="w-5 h-5" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white" />
-            </button>
             <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center border border-blue-200">
-              OE
+              AR
             </div>
           </div>
         </header>

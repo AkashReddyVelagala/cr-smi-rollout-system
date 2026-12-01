@@ -50,9 +50,17 @@ export default function CrDetailModal({
     );
   }, [activeCrDetail, nodes, allExecutions, crId, crNumber]);
 
-  const [crStatus, setCrStatus] = useState(cr.status || "IN_PROGRESS");
+  const [crStatus, setCrStatus] = useState(cr.status || "PLANNED");
+  const allNodesCompleted =
+    modalNodes.length > 0 &&
+    modalNodes.every(
+      (n) =>
+        n.preCheckStatus === "PASS" &&
+        n.upgradeStatus === "PASS" &&
+        n.postCheckStatus === "PASS",
+    );
   const [executionMode, setExecutionMode] = useState(
-    cr.executionMode || "MANUAL",
+    cr.executionMode || "SINGLE_CLICK",
   );
   const [crReason, setCrReason] = useState("");
 
@@ -108,27 +116,6 @@ export default function CrDetailModal({
             `Updated CR status to ${crStatus} (${executionMode})`,
         }),
       ).unwrap();
-      onClose();
-    } catch {
-      // Error toast is handled by crSlice
-    }
-  };
-
-  const handleSaveNodeStage = async (e) => {
-    e.preventDefault();
-    if (!activeExecutionId) return;
-    try {
-      await dispatch(
-        updateNodeStageFromCr({
-          crId,
-          executionId: activeExecutionId,
-          stage,
-          status: stageStatus,
-          overrideGuard,
-          reason: stageReason.trim() || `Updated ${stage} to ${stageStatus}`,
-        }),
-      ).unwrap();
-      onClose();
     } catch {
       // Error toast is handled by crSlice
     }
@@ -144,7 +131,6 @@ export default function CrDetailModal({
           reason: noteText.trim(),
         }),
       ).unwrap();
-      onClose();
     } catch {
       // Error toast is handled by crSlice
     }
@@ -163,7 +149,6 @@ export default function CrDetailModal({
           assignedEngineer: cr.ownerName || "Operations NetOps",
         }),
       ).unwrap();
-      onClose();
     } catch {
       // Error toast is handled by crSlice
     }
@@ -246,7 +231,9 @@ export default function CrDetailModal({
                   <option value="PLANNED">Planned</option>
                   <option value="SCHEDULED">Scheduled</option>
                   <option value="IN_PROGRESS">In Progress</option>
-                  <option value="COMPLETED">Completed</option>
+                  <option value="COMPLETED" disabled={!allNodesCompleted}>
+                    Completed
+                  </option>
                   <option value="FAILED">Failed</option>
                 </select>
               </div>
@@ -363,93 +350,176 @@ export default function CrDetailModal({
               Target Nodes &amp; Rollout Stages ({nodes.length})
             </h4>
 
-            {nodes.length > 0 && (
-              <form
-                onSubmit={handleSaveNodeStage}
-                className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-3"
-              >
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Node
-                    </label>
-                    <select
-                      value={activeExecutionId}
-                      onChange={(e) => setSelectedExecutionId(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono bg-white"
-                    >
-                      {nodes.map((n) => (
-                        <option
-                          key={n.executionId ?? n.id}
-                          value={n.executionId ?? n.id}
-                        >
-                          {n.nodeName} ({n.rackName})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Stage
-                    </label>
-                    <select
-                      value={stage}
-                      onChange={(e) => setStage(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white"
-                    >
-                      <option value="PRE_CHECK">Pre-Check</option>
-                      <option value="UPGRADE">Upgrade</option>
-                      <option value="POST_CHECK">Post-Check</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Result
-                    </label>
-                    <select
-                      value={stageStatus}
-                      onChange={(e) => setStageStatus(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white"
-                    >
-                      <option value="PENDING">Pending</option>
-                      <option value="IN_PROGRESS">In Progress</option>
-                      <option value="PASS">Pass</option>
-                      <option value="FAIL">Fail</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Reason
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Stage note..."
-                      value={stageReason}
-                      onChange={(e) => setStageReason(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs"
-                    />
-                  </div>
-                </div>
+            {nodes.length > 0 &&
+              modalNodes.length > 0 &&
+              (() => {
+                const normalizedCrStatus = (
+                  cr.status || "PLANNED"
+                ).toUpperCase();
+                const isPreCheckOnly =
+                  normalizedCrStatus === "PLANNED" ||
+                  normalizedCrStatus === "SCHEDULED";
+                const isInProgress = normalizedCrStatus === "IN_PROGRESS";
+                const isCompleted = normalizedCrStatus === "COMPLETED";
+                const isStageUpdateLocked = !isPreCheckOnly && !isInProgress;
+                const effectiveStage = isPreCheckOnly ? "PRE_CHECK" : stage;
 
-                <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={overrideGuard}
-                      onChange={(e) => setOverrideGuard(e.target.checked)}
-                      className="rounded border-slate-300 text-blue-600"
-                    />
-                    Override sequence guard
-                  </label>
-                  <button
-                    type="submit"
-                    className="btn-secondary text-xs py-1.5 px-3"
+                return (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!activeExecutionId || isStageUpdateLocked) return;
+                      try {
+                        await dispatch(
+                          updateNodeStageFromCr({
+                            crId,
+                            executionId: activeExecutionId,
+                            stage: effectiveStage,
+                            status: stageStatus,
+                            overrideGuard,
+                            reason:
+                              stageReason.trim() ||
+                              `Updated ${effectiveStage} to ${stageStatus}`,
+                          }),
+                        ).unwrap();
+                        setStageReason("");
+                      } catch {
+                        // Error toast is displayed by crSlice
+                      }
+                    }}
+                    className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-3"
                   >
-                    Save
-                  </button>
-                </div>
-              </form>
-            )}
+                    {/* Contextual Rule Banner */}
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-700">
+                        Node Stage Execution
+                      </span>
+                      {isPreCheckOnly && (
+                        <span className="text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full font-medium">
+                          CR is {normalizedCrStatus}: Only Pre-Check updates
+                          allowed
+                        </span>
+                      )}
+                      {isInProgress && (
+                        <span className="text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full font-medium">
+                          CR In Progress: Pre-Check, Upgrade &amp; Post-Check
+                          enabled
+                        </span>
+                      )}
+                      {isCompleted && (
+                        <span className="text-green-700 bg-green-50 border border-green-200 px-2.5 py-0.5 rounded-full font-medium">
+                          CR Completed: Stage updates disabled, only audit log
+                          enabled
+                        </span>
+                      )}
+                      {isStageUpdateLocked && !isCompleted && (
+                        <span className="text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full font-medium">
+                          CR is {normalizedCrStatus}: Change CR status to In
+                          Progress to update stages
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Node
+                        </label>
+                        <select
+                          disabled={isStageUpdateLocked}
+                          value={activeExecutionId}
+                          onChange={(e) =>
+                            setSelectedExecutionId(e.target.value)
+                          }
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono bg-white disabled:bg-slate-100"
+                        >
+                          {modalNodes.map((n) => (
+                            <option
+                              key={n.executionId ?? n.id}
+                              value={n.executionId ?? n.id}
+                            >
+                              {n.nodeName} ({n.rackName})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Stage
+                        </label>
+                        <select
+                          disabled={isStageUpdateLocked}
+                          value={effectiveStage}
+                          onChange={(e) => setStage(e.target.value)}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white disabled:bg-slate-100"
+                        >
+                          <option value="PRE_CHECK">Pre-Check</option>
+                          <option value="UPGRADE" disabled={isPreCheckOnly}>
+                            Upgrade{" "}
+                            {isPreCheckOnly ? "(Requires In Progress)" : ""}
+                          </option>
+                          <option value="POST_CHECK" disabled={isPreCheckOnly}>
+                            Post-Check{" "}
+                            {isPreCheckOnly ? "(Requires In Progress)" : ""}
+                          </option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Result
+                        </label>
+                        <select
+                          disabled={isStageUpdateLocked}
+                          value={stageStatus}
+                          onChange={(e) => setStageStatus(e.target.value)}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white disabled:bg-slate-100"
+                        >
+                          <option value="PENDING">Pending</option>
+                          <option value="IN_PROGRESS">In Progress</option>
+                          <option value="PASS">Pass</option>
+                          <option value="FAIL">Fail</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          Reason
+                        </label>
+                        <input
+                          type="text"
+                          disabled={isStageUpdateLocked}
+                          placeholder="Stage note..."
+                          value={stageReason}
+                          onChange={(e) => setStageReason(e.target.value)}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs disabled:bg-slate-100"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          disabled={isStageUpdateLocked || isPreCheckOnly}
+                          checked={overrideGuard}
+                          onChange={(e) => setOverrideGuard(e.target.checked)}
+                          className="rounded border-slate-300 text-blue-600"
+                        />
+                        Override sequence guard
+                      </label>
+                      <button
+                        type="submit"
+                        disabled={isStageUpdateLocked}
+                        className="btn-secondary text-xs py-1.5 px-3 disabled:opacity-50"
+                      >
+                        Save Node Stage
+                      </button>
+                    </div>
+                  </form>
+                );
+              })()}
 
             <div className="border border-slate-200 rounded-lg overflow-x-auto">
               <table className="data-table">

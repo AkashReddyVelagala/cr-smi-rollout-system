@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Plus, Search, Eye, RotateCcw, Loader2 } from "lucide-react";
 import {
   fetchCrListData,
@@ -17,13 +17,14 @@ import CrDetailModal from "./CrDetailModal";
 export default function CrListPage() {
   const dispatch = useDispatch();
   const location = useLocation();
+  const navigate = useNavigate();
   const { crs, executions, sites, filters, loading, banner } = useSelector(
     (state) => state.crs,
   );
-
-  const [selectedCrSummary, setSelectedCrSummary] = useState(null);
   const [isCreateCrOpen, setIsCreateCrOpen] = useState(false);
   const [preselectedExecutionId, setPreselectedExecutionId] = useState(null);
+
+  const [selectedCrId, setSelectedCrId] = useState(null);
 
   useEffect(() => {
     dispatch(fetchCrListData());
@@ -41,27 +42,17 @@ export default function CrListPage() {
   const handleOpenCrModal = async (rawCr, targetExecutionId = null) => {
     const cr = rawCr?.summary ?? rawCr;
     const targetId = cr?.id ?? cr?.crId;
-
-    // Ensure crNodes is always attached even if opened from raw CR or location.state
-    const attachedNodes =
-      rawCr?.crNodes ||
-      executions.filter(
-        (e) =>
-          (targetId && String(e.crId) === String(targetId)) ||
-          e.crNumber === cr?.crNumber,
-      );
-
     dispatch(clearActiveCrDetail());
     setPreselectedExecutionId(targetExecutionId);
-    setSelectedCrSummary({ ...cr, crNodes: attachedNodes });
-
+    setSelectedCrId(targetId);
     if (targetId) {
       await dispatch(fetchCrDetail(targetId));
     }
   };
 
   const handleCloseCrModal = () => {
-    setSelectedCrSummary(null);
+    setSelectedCrId(null);
+    setPreselectedExecutionId(null);
     dispatch(clearActiveCrDetail());
   };
 
@@ -110,6 +101,14 @@ export default function CrListPage() {
     });
   }, [crs, executions]);
 
+  const activeModalCr = useMemo(
+    () =>
+      enrichedCrs.find(
+        (c) => String(c.id ?? c.crId) === String(selectedCrId),
+      ) || null,
+    [enrichedCrs, selectedCrId],
+  );
+
   // Auto-open CR modal when redirected from Rollout Planner with state
   useEffect(() => {
     if (location.state?.action === "UPDATE_CR" && enrichedCrs.length > 0) {
@@ -120,10 +119,17 @@ export default function CrListPage() {
           (location.state.crNumber && c.crNumber === location.state.crNumber),
       );
       if (matched) {
-        handleOpenCrModal(matched, location.state.executionId);
+        const targetId = matched.id ?? matched.crId;
+        dispatch(clearActiveCrDetail());
+        setPreselectedExecutionId(location.state.executionId || null);
+        setSelectedCrId(targetId);
+        if (targetId) dispatch(fetchCrDetail(targetId));
+
+        // Clear router state so subsequent saves/refetches don't re-open the modal
+        navigate(location.pathname, { replace: true, state: null });
       }
     }
-  }, [location.state, enrichedCrs]);
+  }, [location.state, location.pathname, enrichedCrs, dispatch, navigate]);
 
   const filteredCrs = useMemo(() => {
     return enrichedCrs.filter((cr) => {
@@ -453,10 +459,11 @@ export default function CrListPage() {
       />
 
       {/* CR Details, Status Update, Raise SR & Audit Log Modal */}
-      {selectedCrSummary && (
+      {activeModalCr && (
         <CrDetailModal
-          crSummary={selectedCrSummary}
-          nodes={selectedCrSummary.crNodes || []}
+          key={activeModalCr.id ?? activeModalCr.crId}
+          crSummary={activeModalCr}
+          nodes={activeModalCr.crNodes || []}
           initialExecutionId={preselectedExecutionId}
           onClose={handleCloseCrModal}
         />
