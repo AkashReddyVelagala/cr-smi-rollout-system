@@ -68,16 +68,33 @@ public class RolloutService {
         CrNodeExecution exec = executionRepository.findById(executionId)
                 .orElseThrow(() -> new EntityNotFoundException("Execution row not found: " + executionId));
 
+        ChangeRequest cr = exec.getChangeRequest();
+        CrStatus currentCrStatus = cr.getStatus();
+
+        boolean preChanged = req.preCheckStatus() != null && req.preCheckStatus() != exec.getPreCheckStatus();
+        boolean upgChanged = req.upgradeStatus() != null && req.upgradeStatus() != exec.getUpgradeStatus();
+        boolean postChanged = req.postCheckStatus() != null && req.postCheckStatus() != exec.getPostCheckStatus();
+
+        // 1. CR-Level Gatekeeping Rules
+        if (currentCrStatus == CrStatus.PLANNED || currentCrStatus == CrStatus.SCHEDULED) {
+            if (upgChanged || postChanged) {
+                throw new IllegalStateException(
+                        "CR is currently " + currentCrStatus + ". Only Pre-Check updates are allowed; move CR to IN_PROGRESS to run Upgrade or Post-Check.");
+            }
+        } else if (currentCrStatus != CrStatus.IN_PROGRESS) {
+            throw new IllegalStateException(
+                    "Cannot update node stages while CR status is " + currentCrStatus + ". Set CR status to IN_PROGRESS first.");
+        }
+
         CheckStatus nextPre = req.preCheckStatus() != null ? req.preCheckStatus() : exec.getPreCheckStatus();
         CheckStatus nextUpg = req.upgradeStatus() != null ? req.upgradeStatus() : exec.getUpgradeStatus();
         CheckStatus nextPost = req.postCheckStatus() != null ? req.postCheckStatus() : exec.getPostCheckStatus();
 
-        // State Machine Guard: Block Upgrade if Pre-check != PASS unless overrideGuard=true
+        // 2. Stage Sequence Guards (only reached when CR is IN_PROGRESS for Upgrade/Post-Check)
         if ((nextUpg == CheckStatus.IN_PROGRESS || nextUpg == CheckStatus.PASS)
                 && nextPre != CheckStatus.PASS && !req.overrideGuard()) {
             throw new IllegalStateException("Cannot execute Upgrade before Pre-Check passes (enable overrideGuard with reason to bypass).");
         }
-        // State Machine Guard: Block Post-check if Upgrade != PASS
         if ((nextPost == CheckStatus.IN_PROGRESS || nextPost == CheckStatus.PASS)
                 && nextUpg != CheckStatus.PASS && !req.overrideGuard()) {
             throw new IllegalStateException("Cannot execute Post-Check before Upgrade passes.");
@@ -87,6 +104,21 @@ public class RolloutService {
         if (nextPre == CheckStatus.FAIL) {
             nextUpg = CheckStatus.BLOCKED;
             nextPost = CheckStatus.BLOCKED;
+        } else if (nextPre == CheckStatus.PASS) {
+            // Unblock downstream stages if Pre-Check was previously FAIL and is now resolved to PASS
+            if (nextUpg == CheckStatus.BLOCKED) {
+                nextUpg = CheckStatus.PENDING;
+            }
+            if (nextPost == CheckStatus.BLOCKED && nextUpg != CheckStatus.FAIL) {
+                nextPost = CheckStatus.PENDING;
+            }
+        }
+
+        if (nextUpg == CheckStatus.FAIL) {
+            nextPost = CheckStatus.BLOCKED;
+        } else if (nextUpg == CheckStatus.PASS && nextPost == CheckStatus.BLOCKED) {
+            // Unblock Post-Check if Upgrade was previously FAIL and is now resolved to PASS
+            nextPost = CheckStatus.PENDING;
         }
 
         String prevSnapshot = String.format("Pre:%s|Upg:%s|Post:%s",
@@ -106,13 +138,57 @@ public class RolloutService {
         }
 
         CrNodeExecution saved = executionRepository.save(exec);
-        recalculateCrStatus(saved.getChangeRequest());
+        recalculateCrStatus(cr);
 
-        auditService.record("CR", saved.getChangeRequest().getId(),
+        auditService.record("CR", cr.getId(),
                 "NODE_STATUS_UPDATED (" + saved.getNode().getNodeName() + ")",
                 prevSnapshot, nextSnapshot, req.reason(), req.performedBy());
 
         return toRowDto(saved);
+    }
+
+    private void recalculateCrStatus(ChangeRequest cr) {
+        List<CrNodeExecution> allNodes = executionRepository.findByChangeRequestId(cr.getId());
+        if (allNodes.isEmpty()) return;
+
+        CrStatus previousStatus = cr.getStatus();
+
+        boolean anyFailed = allNodes.stream().anyMatch(n ->
+                n.getPreCheckStatus() == CheckStatus.FAIL ||
+                        n.getUpgradeStatus() == CheckStatus.FAIL ||
+                        n.getPostCheckStatus() == CheckStatus.FAIL
+        );
+
+        boolean allFullyPassed = allNodes.stream().allMatch(n ->
+                n.getPreCheckStatus() == CheckStatus.PASS &&
+                        n.getUpgradeStatus() == CheckStatus.PASS &&
+                        n.getPostCheckStatus() == CheckStatus.PASS
+        );
+
+        boolean allPreChecksPassed = allNodes.stream().allMatch(n ->
+                n.getPreCheckStatus() == CheckStatus.PASS
+        );
+
+        CrStatus nextStatus = previousStatus;
+
+        if (anyFailed) {
+            nextStatus = CrStatus.FAILED;
+        } else if (allFullyPassed) {
+            nextStatus = CrStatus.COMPLETED;
+        } else if (previousStatus == CrStatus.PLANNED && allPreChecksPassed) {
+            // Once all pre-checks pass on a PLANNED CR, advance it to SCHEDULED
+            nextStatus = CrStatus.SCHEDULED;
+        }
+
+        if (nextStatus != previousStatus) {
+            cr.setStatus(nextStatus);
+            crRepository.save(cr);
+            auditService.record("CR", cr.getId(),
+                    "CR_STATUS_AUTO_UPDATED",
+                    previousStatus.name(), nextStatus.name(),
+                    "Automatic status transition based on node execution results",
+                    "SYSTEM");
+        }
     }
 
     @Transactional
@@ -196,19 +272,7 @@ public class RolloutService {
                 .toList();
     }
 
-    private void recalculateCrStatus(ChangeRequest cr) {
-        List<CrNodeExecution> all = executionRepository.findByChangeRequestId(cr.getId());
-        boolean anyFailed = all.stream().anyMatch(e ->
-                e.getPreCheckStatus() == CheckStatus.FAIL ||
-                        e.getUpgradeStatus() == CheckStatus.FAIL ||
-                        e.getPostCheckStatus() == CheckStatus.FAIL);
-        boolean allCompleted = !all.isEmpty() && all.stream().allMatch(e -> e.getPostCheckStatus() == CheckStatus.PASS);
 
-        if (anyFailed) cr.setStatus(CrStatus.FAILED);
-        else if (allCompleted) cr.setStatus(CrStatus.COMPLETED);
-        else cr.setStatus(CrStatus.IN_PROGRESS);
-        crRepository.save(cr);
-    }
 
     public CrSummaryDto toCrSummary(ChangeRequest cr, List<CrNodeExecution> execs) {
         List<String> sites = execs.stream().map(e -> e.getNode().getRack().getSite().getSiteName()).distinct().toList();

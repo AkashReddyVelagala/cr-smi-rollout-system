@@ -101,7 +101,7 @@ public class DataImportService {
                 ? file.getOriginalFilename()
                 : "upload.xlsx";
 
-        auditService.record("DATA_IMPORT", UUID.randomUUID(), "BULK_DATA_IMPORTED",
+        auditService.record("DATA_IMPORT", UUID.randomUUID(), "VALIDATION_RUN",
                 safeFileName, toJson(previews), summary, "Engineer");
 
         return new ImportValidationResponse(previews.size(), valid, warn, err, previews);
