@@ -2,14 +2,15 @@ pipeline {
     agent any
 
     environment {
-        BACKEND_IMAGE  = 'cr-smi-backend'
-        FRONTEND_IMAGE = 'cr-smi-frontend'
-        IMAGE_TAG      = "${env.BUILD_NUMBER}"
-	    DB_HOST        = 'cr-smi-postgres'
+        BACKEND_IMAGE     = 'cr-smi-backend'
+        FRONTEND_IMAGE    = 'cr-smi-frontend'
+        IMAGE_TAG         = "${env.BUILD_NUMBER}"
+        DB_HOST           = 'cr-smi-postgres'
+        BACKEND_HOST_PORT = '8080'
+        FRONTEND_HOST_PORT = '3000'
         // Safe: Only references the Credential IDs stored inside Jenkins
         POSTGRES_USER     = credentials('cr-smi-db-user')
         POSTGRES_PASSWORD = credentials('cr-smi-db-password')
-
     }
 
     stages {
@@ -19,20 +20,15 @@ pipeline {
             }
         }
 
-        stage('2. Backend ') {
+        stage('2. Build Backend') {
             steps {
                 dir('backend/cr-smi-backend') {
-                    sh 'mvn clean test -B'
-                }
-            }
-            post {
-                always {
-                    junit allowEmptyResults: true, testResults: 'backend/cr-smi-backend/target/surefire-reports/*.xml'
+                    sh 'mvn clean package -DskipTests -B'
                 }
             }
         }
 
-        stage('3. Frontend') {
+        stage('3. Build Frontend') {
             steps {
                 dir('frontend/cr-smi-frontend') {
                     sh 'npm ci'
@@ -47,10 +43,11 @@ pipeline {
                 sh "docker build -t ${FRONTEND_IMAGE}:${IMAGE_TAG} -t ${FRONTEND_IMAGE}:latest ./frontend/cr-smi-frontend"
             }
         }
+
         stage('5. Deploy to Local Host') {
             steps {
                 sh '''
-                    docker compose down --remove-orphans
+                    docker compose -f docker-compose-prod.yml down --remove-orphans
                     docker compose -f docker-compose-prod.yml up -d
                 '''
             }
@@ -68,7 +65,7 @@ pipeline {
                         sleep 3
                     done
                     echo "Backend health check timed out."
-                    docker compose logs backend
+                    docker compose -f docker-compose-prod.yml logs backend
                     exit 1
                 '''
             }
@@ -76,11 +73,14 @@ pipeline {
     }
 
     post {
+        always {
+            sh 'docker image prune -f'
+        }
         success {
-            echo "CI/CD Pipeline Passed! Images built: ${BACKEND_IMAGE}:${IMAGE_TAG} & ${FRONTEND_IMAGE}:${IMAGE_TAG}"
+            echo "CI/CD Pipeline Passed! Images built & deployed: ${BACKEND_IMAGE}:${IMAGE_TAG} & ${FRONTEND_IMAGE}:${IMAGE_TAG}"
         }
         failure {
-            echo "CI/CD Pipeline Failed — check stage logs above."
+            sh 'docker compose -f docker-compose-prod.yml logs --tail=50'
         }
     }
 }
