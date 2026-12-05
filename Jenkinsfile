@@ -59,7 +59,7 @@ pipeline {
                 sh '''
                     echo "Waiting for backend to start..."
                     for i in $(seq 1 30); do
-                        if curl -sf http://localhost:${BACKEND_HOST_PORT}/actuator/health >/dev/null 2>&1 || curl -sf http://localhost:${BACKEND_HOST_PORT}/v3/api-docs >/dev/null 2>&1; then
+                        if curl -sf http://host.docker.internal:${BACKEND_HOST_PORT}/actuator/health >/dev/null 2>&1; then
                             echo "Backend is healthy!"
                             exit 0
                         fi
