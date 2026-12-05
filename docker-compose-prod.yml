@@ -21,7 +21,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: ${BACKEND_IMAGE}:${IMAGE_TAG}
+    image: ${BACKEND_IMAGE}:latest
     container_name: ${BACKEND_IMAGE}
     depends_on:
       postgres:
@@ -39,7 +39,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: ${FRONTEND_IMAGE}:${IMAGE_TAG}
+    image: ${FRONTEND_IMAGE}:latest
     container_name: ${FRONTEND_IMAGE}
     restart: unless-stopped
     depends_on:
