@@ -30,9 +30,17 @@ export default function LoadDataPage() {
   }, [dispatch]);
 
   const downloadLogCsv = (logEntry) => {
+    const filteredRows =
+      logEntry.stage === "IMPORT_COMMIT"
+        ? logEntry.rows.filter(
+            (r) =>
+              r.validationStatus !== "ERROR" &&
+              r.validationStatus !== "WARNING",
+          )
+        : logEntry.rows;
+
     const headers = [
       "Row",
-      "CR Number",
       "Site Code",
       "Site Name",
       "Region",
@@ -45,12 +53,14 @@ export default function LoadDataPage() {
       "Validation Status",
       "Message",
     ];
+    console.log(logEntry);
+    console.log(filteredRows);
+
     const csvLines = [
       headers.join(","),
-      ...logEntry.rows.map((r) =>
+      ...filteredRows.map((r) =>
         [
           r.rowNumber,
-          r.crNumber,
           r.siteCode,
           r.siteName,
           r.region,
@@ -65,7 +75,9 @@ export default function LoadDataPage() {
         ].join(","),
       ),
     ];
-    const blob = new Blob([csvLines.join("\n")], {
+    const csvContent = "\uFEFF" + csvLines.join("\n");
+    console.log(csvLines);
+    const blob = new Blob([csvContent], {
       type: "text/csv;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
@@ -190,8 +202,8 @@ export default function LoadDataPage() {
                   "Drag & drop your CSV / Excel file here, or click to browse"}
               </p>
               <p className="text-xs text-slate-400 mt-1">
-                Columns: cr_number, site_code, site_name, region, nso,
-                rack_name, node_name, node_type, current_version, target_version
+                Columns: site_code, site_name, region, nso, rack_name,
+                node_name, node_type, current_version, target_version
               </p>
             </>
           )}
