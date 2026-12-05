@@ -137,7 +137,7 @@ const importSlice = createSlice({
           timestamp: new Date().toLocaleString(),
           stage: "IMPORT_COMMIT",
           fileName: importedFileName,
-          summary: `Persisted ${action.payload.nodesPersisted} node(s) to PostgreSQL`,
+          summary: `Imported ${action.payload.nodesPersisted} node(s) to DB`,
           rows: committedRows,
         });
         state.previewData = null;

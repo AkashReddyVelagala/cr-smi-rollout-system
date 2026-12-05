@@ -47,16 +47,15 @@ public class DataImportService {
             String[] cols = rawRows.get(i);
             int rowNum = i + 2; // 1-based index + header row
 
-            String crNum = getCol(cols, 0);
-            String siteCode = getCol(cols, 1);
-            String siteName = getCol(cols, 2);
-            String region = getCol(cols, 3);
-            String nso = getCol(cols, 4);
-            String rackName = getCol(cols, 5);
-            String nodeName = getCol(cols, 6);
-            String nodeTypeStr = getCol(cols, 7);
-            String currVer = getCol(cols, 8);
-            String targetVer = getCol(cols, 9);
+            String siteCode = getCol(cols, 0);
+            String siteName = getCol(cols, 1);
+            String region = getCol(cols, 2);
+            String nso = getCol(cols, 3);
+            String rackName = getCol(cols, 4);
+            String nodeName = getCol(cols, 5);
+            String nodeTypeStr = getCol(cols, 6);
+            String currVer = getCol(cols, 7);
+            String targetVer = getCol(cols, 8);
 
             String status = "VALID";
             String msg = "Ready to import";
@@ -88,7 +87,7 @@ public class DataImportService {
             }
 
             previews.add(new ImportRowPreviewDto(
-                    rowNum, crNum, siteCode, siteName, region, nso,
+                    rowNum, siteCode, siteName, region, nso,
                     rackName, nodeName, nodeTypeStr.toUpperCase(),
                     currVer, targetVer, status, msg
             ));

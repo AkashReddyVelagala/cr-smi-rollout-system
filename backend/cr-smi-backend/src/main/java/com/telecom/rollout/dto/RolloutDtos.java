@@ -112,7 +112,6 @@ public class RolloutDtos {
 
     public record ImportRowPreviewDto(
             int rowNumber,
-            String crNumber,
             String siteCode,
             String siteName,
             String region,
