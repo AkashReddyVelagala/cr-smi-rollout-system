@@ -6,6 +6,7 @@ import com.telecom.rollout.enums.RolloutEnums.*;
 import com.telecom.rollout.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,40 @@ public class RolloutService {
             throw new IllegalStateException("CR Number already exists: " + req.crNumber());
         }
 
+        // 1. Validate all target nodes BEFORE saving the CR so no orphan CR is created on failure
+        List<Node> validatedNodes = new ArrayList<>();
+        for (CreateCrRequest.NodeTargetSpec target : req.targets()) {
+            Node node = nodeRepository.findById(target.nodeId())
+                    .orElseThrow(() -> new EntityNotFoundException("Node not found: " + target.nodeId()));
+
+            String currentVer = node.getCurrentVersion() != null ? node.getCurrentVersion().trim() : "";
+            String targetVer = target.toVersion() != null ? target.toVersion().trim() : "";
+
+            // Check 1: Node is already upgraded to the requested version
+            if (!currentVer.isEmpty() && currentVer.equalsIgnoreCase(targetVer)) {
+                throw new IllegalStateException(
+                        String.format("Node %s is already upgraded to version %s.", node.getNodeName(), currentVer));
+            }
+
+            // Check 2: Node has an unresolved failure / blocker from a previous or active CR
+            List<CrNodeExecution> blockers = executionRepository.findUnresolvedFailuresByNodeId(node.getId());
+            if (!blockers.isEmpty()) {
+                CrNodeExecution blocker = blockers.get(0);
+                String blockingCr = blocker.getChangeRequest() != null
+                        ? blocker.getChangeRequest().getCrNumber()
+                        : "previous CR";
+                throw new IllegalStateException(
+                        String.format("Blocker on node %s: unresolved failure exists under %s (Pre:%s, Upg:%s, Post:%s). Resolve before scheduling a new CR.",
+                                node.getNodeName(),
+                                blockingCr,
+                                blocker.getPreCheckStatus(),
+                                blocker.getUpgradeStatus(),
+                                blocker.getPostCheckStatus()));
+            }
+
+            validatedNodes.add(node);
+        }
+
         ChangeRequest cr = crRepository.save(ChangeRequest.builder()
                 .crNumber(req.crNumber().trim().toUpperCase())
                 .title(req.title())
@@ -40,15 +75,15 @@ public class RolloutService {
                 .build());
 
         List<CrNodeExecution> executions = new ArrayList<>();
-        for (CreateCrRequest.NodeTargetSpec target : req.targets()) {
-            Node node = nodeRepository.findById(target.nodeId())
-                    .orElseThrow(() -> new EntityNotFoundException("Node not found: " + target.nodeId()));
+        for (int i = 0; i < req.targets().size(); i++) {
+            CreateCrRequest.NodeTargetSpec target = req.targets().get(i);
+            Node node = validatedNodes.get(i);
 
             executions.add(CrNodeExecution.builder()
                     .changeRequest(cr)
                     .node(node)
                     .fromVersion(node.getCurrentVersion())
-                    .toVersion(target.toVersion())
+                    .toVersion(target.toVersion().trim())
                     .preCheckStatus(CheckStatus.PENDING)
                     .upgradeStatus(CheckStatus.PENDING)
                     .postCheckStatus(CheckStatus.PENDING)
