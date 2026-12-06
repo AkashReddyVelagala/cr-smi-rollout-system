@@ -48,8 +48,8 @@ public class DataImportAndDashboardController {
 
     @GetMapping("/import/template")
     public ResponseEntity<String> downloadSampleCsv() {
-        String csv = "cr_number,site_code,site_name,region,nso,rack_name,node_name,node_type,current_version,target_version\n"
-                + "CR-2026-2001,ANP,Andhra Pradesh,South,NSO-SOUTH-ANP-01,APCP0100,APSMFI22,SMF,2024.02.1,2026.01.0\n";
+        String csv = "site_code,site_name,region,nso,rack_name,node_name,node_type,current_version,target_version\n"
+                + "ANP,Andhra Pradesh,South,NSO-SOUTH-ANP-01,APCP0100,APSMFI22,SMF,2024.02.1,2026.01.0\n";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=cr_smi_import_template.csv")
                 .contentType(MediaType.parseMediaType("text/csv"))
