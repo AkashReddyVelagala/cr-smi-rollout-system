@@ -13,19 +13,17 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
   const { sites, modalRacks, modalNodes, loadingTopology, submitting } =
     useSelector((state) => state.planner);
 
-  const [crNumber, setCrNumber] = useState(
-    `CHG2026-${Math.floor(1000 + Math.random() * 9000)}`,
-  );
+  const [crNumber, setCrNumber] = useState("CHG0");
   const [title, setTitle] = useState("");
-  const [owner, setOwner] = useState("Operations NetOps");
+  const [owner, setOwner] = useState("Operations Engineer");
   const [selectedSiteId, setSelectedSiteId] = useState("");
   const [selectedRackId, setSelectedRackId] = useState("");
   const [nodeTypeFilter, setNodeTypeFilter] = useState("ALL");
   const [selectedNodeIds, setSelectedNodeIds] = useState([]);
   const [targetVersion, setTargetVersion] = useState("");
-  const [windowStart, setWindowStart] = useState(`${defaultDate}T22:00`);
-  const [windowEnd, setWindowEnd] = useState(`${defaultDate}T04:00`);
-  const [executionMode, setExecutionMode] = useState("MANUAL");
+  const [windowStart, setWindowStart] = useState(`${defaultDate}T09:30`);
+  const [windowEnd, setWindowEnd] = useState(`${defaultDate}T03:30`);
+  const [executionMode, setExecutionMode] = useState("SINGLE_CLICK");
   const [rackNodeTypes, setRackNodeTypes] = useState([]);
 
   // Fetch Racks whenever Site changes
@@ -47,9 +45,9 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
 
   const availableNodeTypes = useMemo(() => {
     if (!selectedRackId) return [];
-    if (nodeTypeFilter === 'ALL') {
+    if (nodeTypeFilter === "ALL") {
       return Array.from(
-        new Set(modalNodes.map((n) => n.nodeType).filter(Boolean))
+        new Set(modalNodes.map((n) => n.nodeType).filter(Boolean)),
       );
     }
     return rackNodeTypes;
@@ -77,6 +75,19 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
     setSelectedNodeIds((prev) => prev.filter((id) => !ids.has(id)));
   };
 
+  const resetForm = () => {
+    setCrNumber("CHG0");
+    setTitle("");
+    setOwner("Operations Engineer");
+    setSelectedSiteId("");
+    setSelectedRackId("");
+    setNodeTypeFilter("ALL");
+    setRackNodeTypes([]);
+    setSelectedNodeIds([]);
+    setTargetVersion("");
+    setExecutionMode("SINGLE_CLICK");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selectedSiteId || selectedNodeIds.length === 0) return;
@@ -91,8 +102,7 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
       const nodeObj = modalNodes.find((n) => String(n.id) === String(id));
       return {
         nodeId: id,
-        toVersion:
-          targetVersion.trim() || nodeObj?.targetVersion || "2026.01.0",
+        toVersion: targetVersion.trim() || nodeObj?.targetVersion,
       };
     });
 
@@ -108,6 +118,7 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
         targets,
       }),
     );
+    resetForm();
     onClose();
   };
 
@@ -124,7 +135,7 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600"
+            className="text-slate-400 hover:text-slate-600 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -289,14 +300,14 @@ export default function PlanCrModal({ isOpen, onClose, defaultDate }) {
                   <button
                     type="button"
                     onClick={selectAllFiltered}
-                    className="text-blue-600 hover:underline font-medium"
+                    className="text-blue-600 hover:underline font-medium cursor-pointer"
                   >
                     Select All ({modalNodes.length})
                   </button>
                   <button
                     type="button"
                     onClick={clearFiltered}
-                    className="text-slate-500 hover:underline"
+                    className="text-slate-500 hover:underline cursor-pointer"
                   >
                     Clear
                   </button>
