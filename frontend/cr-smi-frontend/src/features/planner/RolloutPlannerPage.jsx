@@ -233,7 +233,7 @@ export default function RolloutPlannerPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       {banner && (
         <div
-          className={`fixed top-4 right-4 lg:right-68 z-60 max-w-md w-full p-4 rounded-xl border shadow-lg flex items-center justify-between gap-4 text-sm font-medium transition-all ${
+          className={`fixed top-18 right-4 lg:right-4 z-60 max-w-md w-full p-4 rounded-xl border shadow-lg flex items-center justify-between gap-4 text-sm font-medium transition-all ${
             banner.type === "success"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
               : "bg-red-50 border-red-200 text-red-800"
@@ -243,7 +243,7 @@ export default function RolloutPlannerPage() {
           <button
             type="button"
             onClick={() => dispatch(dismissPlannerBanner())}
-            className="text-xs underline opacity-75 hover:opacity-100 shrink-0"
+            className="text-xs underline opacity-75 hover:opacity-100 shrink-0 cursor-pointer"
           >
             Dismiss
           </button>

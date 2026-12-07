@@ -21,9 +21,7 @@ export default function CrListPage() {
   const { crs, executions, sites, filters, loading, banner } = useSelector(
     (state) => state.crs,
   );
-  const [isCreateCrOpen, setIsCreateCrOpen] = useState(false);
   const [preselectedExecutionId, setPreselectedExecutionId] = useState(null);
-
   const [selectedCrId, setSelectedCrId] = useState(null);
 
   useEffect(() => {
@@ -184,7 +182,7 @@ export default function CrListPage() {
     <div className="max-w-7xl mx-auto space-y-6">
       {banner && (
         <div
-          className={`fixed top-4 right-4 lg:right-68 z-60 max-w-md w-full p-4 rounded-xl border shadow-lg flex items-center justify-between gap-4 text-sm font-medium transition-all ${
+          className={`fixed top-18 right-4 lg:right-4 z-60 max-w-md w-full p-4 rounded-xl border shadow-lg flex items-center justify-between gap-4 text-sm font-medium transition-all ${
             banner.type === "success"
               ? "bg-emerald-50 border-emerald-200 text-emerald-800"
               : "bg-red-50 border-red-200 text-red-800"
@@ -194,7 +192,7 @@ export default function CrListPage() {
           <button
             type="button"
             onClick={() => dispatch(dismissCrBanner())}
-            className="text-xs underline opacity-75 hover:opacity-100 shrink-0"
+            className="text-xs underline opacity-75 hover:opacity-100 shrink-0 cursor-pointer"
           >
             Dismiss
           </button>
@@ -213,13 +211,6 @@ export default function CrListPage() {
               raise SRs, or view audit logs.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsCreateCrOpen(true)}
-            className="btn-primary"
-          >
-            <Plus className="w-4 h-4" /> Create CR
-          </button>
         </div>
 
         {/* Multi-Criteria Filter Bar */}
@@ -447,16 +438,6 @@ export default function CrListPage() {
           )}
         </div>
       </div>
-
-      {/* Create CR Modal (Reuses PlanCrModal) */}
-      <PlanCrModal
-        isOpen={isCreateCrOpen}
-        onClose={() => {
-          setIsCreateCrOpen(false);
-          dispatch(fetchCrListData());
-        }}
-        defaultDate={new Date().toISOString().slice(0, 10)}
-      />
 
       {/* CR Details, Status Update, Raise SR & Audit Log Modal */}
       {activeModalCr && (
