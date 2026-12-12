@@ -5,6 +5,7 @@ import AppLayout from "./components/layout/AppLayout";
 import LoadDataPage from "./features/LoadData/LoadDataPage";
 import RolloutPlannerPage from "./features/planner/RolloutPlannerPage";
 import CrListPage from "./features/crs/CrListPage";
+import SrTrackingPage from "./features/sr/SrTrackingPage";
 
 const ScreenPlaceholder = ({ title }) => (
   <div className="app-card app-card-body text-center py-16">
@@ -26,10 +27,7 @@ export default function App() {
             />
             <Route path="/crs" element={<CrListPage />} />
             <Route path="/planner" element={<RolloutPlannerPage />} />
-            <Route
-              path="/srs"
-              element={<ScreenPlaceholder title="SR Tracking" />}
-            />
+            <Route path="/srs" element={<SrTrackingPage />} />
             <Route path="/import" element={<LoadDataPage />} />
           </Route>
         </Routes>

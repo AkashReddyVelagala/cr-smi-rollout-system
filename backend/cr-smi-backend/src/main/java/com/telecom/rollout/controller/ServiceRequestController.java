@@ -30,6 +30,11 @@ public class ServiceRequestController {
         return srService.listSrs(status);
     }
 
+    @GetMapping("/{srId}")
+    public SrDto getSr(@PathVariable UUID srId) {
+        return srService.getSr(srId);
+    }
+
     @PatchMapping("/{srId}")
     public SrDto updateSr(@PathVariable UUID srId, @Valid @RequestBody UpdateSrRequest request) {
         return srService.updateSr(srId, request);
