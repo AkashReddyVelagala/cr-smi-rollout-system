@@ -6,13 +6,7 @@ import LoadDataPage from "./features/LoadData/LoadDataPage";
 import RolloutPlannerPage from "./features/planner/RolloutPlannerPage";
 import CrListPage from "./features/crs/CrListPage";
 import SrTrackingPage from "./features/sr/SrTrackingPage";
-
-const ScreenPlaceholder = ({ title }) => (
-  <div className="app-card app-card-body text-center py-16">
-    <h2 className="text-lg font-bold text-slate-800">{title}</h2>
-    <p className="text-sm text-slate-500 mt-1"></p>
-  </div>
-);
+import DashboardPage from "./features/dashboard/DashboardPage";
 
 export default function App() {
   return (
@@ -20,11 +14,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route
-              path="/dashboard"
-              element={<ScreenPlaceholder title="Dashboard" />}
-            />
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/crs" element={<CrListPage />} />
             <Route path="/planner" element={<RolloutPlannerPage />} />
             <Route path="/srs" element={<SrTrackingPage />} />
