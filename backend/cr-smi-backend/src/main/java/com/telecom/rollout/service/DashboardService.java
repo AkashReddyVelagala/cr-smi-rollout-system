@@ -32,7 +32,7 @@ public class DashboardService {
                 .toList();
 
         long activeCrs = allCrs.stream()
-                .filter(c -> c.getStatus() == CrStatus.IN_PROGRESS || c.getStatus() == CrStatus.PLANNED)
+                .filter(c -> c.getStatus() == CrStatus.IN_PROGRESS || c.getStatus() == CrStatus.PLANNED || c.getStatus() == CrStatus.SCHEDULED)
                 .count();
         long nodesPlanned = allExecs.size();
         long openSrs = srRepository.countByStatusIn(List.of(SrStatus.OPEN, SrStatus.INVESTIGATING));
@@ -63,7 +63,7 @@ public class DashboardService {
 
         List<CrSummaryDto> recentCrs = allCrs.stream()
                 .sorted(Comparator.comparing(ChangeRequest::getScheduledDate).reversed())
-                .limit(10)
+                .limit(5)
                 .map(cr -> rolloutService.toCrSummary(cr, executionRepository.findByChangeRequestId(cr.getId())))
                 .toList();
 
