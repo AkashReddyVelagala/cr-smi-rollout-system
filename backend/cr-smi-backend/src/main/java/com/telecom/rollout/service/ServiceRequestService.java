@@ -28,7 +28,7 @@ public class ServiceRequestService {
         Node node = nodeRepository.findById(req.nodeId())
                 .orElseThrow(() -> new EntityNotFoundException("Node not found: " + req.nodeId()));
 
-        String srNumber = String.format("SR-%d-%05d", Year.now().getValue(), srRepository.count() + 1001);
+        String srNumber = String.format("SR%d%05d", Year.now().getValue(), srRepository.count() + 1001);
 
         ServiceRequest sr = srRepository.save(ServiceRequest.builder()
                 .srNumber(srNumber)
@@ -70,6 +70,13 @@ public class ServiceRequestService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public SrDto getSr(UUID srId) {
+        ServiceRequest sr = srRepository.findById(srId)
+                .orElseThrow(() -> new EntityNotFoundException("Service Request not found: " + srId));
+        return toDto(sr);
+    }
+
     private SrDto toDto(ServiceRequest sr) {
         Node n = sr.getNode();
         return new SrDto(
@@ -81,4 +88,5 @@ public class ServiceRequestService {
                 sr.getStatus(), sr.getAssignedEngineer(), sr.getUpdatedAt()
         );
     }
+
 }

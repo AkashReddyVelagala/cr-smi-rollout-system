@@ -6,7 +6,6 @@ import {
   ChevronRight,
   CalendarPlus,
   Search,
-  AlertCircle,
   Loader2,
   X,
   Clock,
@@ -92,32 +91,6 @@ export default function RolloutPlannerPage() {
         setLoadingHistory(false);
       }
     }
-  };
-
-  // Navigate to SR Tracking screen with pre-filled failure context
-  const handleRedirectToRaiseSr = (row) => {
-    const failedStage =
-      row.preCheckStatus === "FAIL"
-        ? "PRE_CHECK"
-        : row.upgradeStatus === "FAIL"
-          ? "UPGRADE"
-          : "POST_CHECK";
-
-    navigate("/srs", {
-      state: {
-        action: "RAISE_SR",
-        prefill: {
-          crId: row.crId,
-          crNumber: row.crNumber,
-          nodeId: row.nodeId,
-          nodeName: row.nodeName,
-          siteName: row.siteName,
-          rackName: row.rackName,
-          executionId: row.executionId ?? row.id,
-          summary: `${failedStage} failure on ${row.nodeName} (${row.siteName} / ${row.rackName})`,
-        },
-      },
-    });
   };
 
   // Navigate to CR List screen to update CR / Node status
@@ -529,16 +502,6 @@ export default function RolloutPlannerPage() {
                         </td>
                         <td className="text-right">
                           <div className="inline-flex items-center justify-end gap-2">
-                            {hasFailure && (
-                              <button
-                                type="button"
-                                onClick={() => handleRedirectToRaiseSr(row)}
-                                className="px-2.5 py-1 rounded border border-red-500 text-red-600 hover:bg-red-50 text-xs font-semibold inline-flex items-center gap-1"
-                              >
-                                <AlertCircle className="w-3.5 h-3.5" /> Raise SR
-                              </button>
-                            )}
-
                             <button
                               type="button"
                               onClick={() => handleOpenCrHistory(row)}
