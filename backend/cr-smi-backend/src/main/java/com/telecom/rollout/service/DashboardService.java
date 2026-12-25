@@ -8,6 +8,7 @@ import com.telecom.rollout.entities.CrNodeExecution;
 import com.telecom.rollout.enums.RolloutEnums.*;
 import com.telecom.rollout.repository.ChangeRequestRepository;
 import com.telecom.rollout.repository.CrNodeExecutionRepository;
+import com.telecom.rollout.repository.NodeRepository;
 import com.telecom.rollout.repository.ServiceRequestRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,9 +23,11 @@ public class DashboardService {
     private final CrNodeExecutionRepository executionRepository;
     private final ServiceRequestRepository srRepository;
     private final RolloutService rolloutService;
+    private final NodeRepository nodeRepository;
 
     @Transactional(readOnly = true)
     public DashboardKpiDto getDashboardMetrics(String siteCode) {
+        long totalNodes = nodeRepository.findAll().size();
         List<ChangeRequest> allCrs = crRepository.findAll();
         List<CrNodeExecution> allExecs = executionRepository.findAll().stream()
                 .filter(e -> siteCode == null || siteCode.isBlank()
@@ -37,13 +40,25 @@ public class DashboardService {
         long nodesPlanned = allExecs.size();
         long openSrs = srRepository.countByStatusIn(List.of(SrStatus.OPEN, SrStatus.INVESTIGATING));
 
-        double overallRate = computeSuccessRate(allExecs);
-        double manualRate = computeSuccessRate(allExecs.stream()
-                .filter(e -> e.getChangeRequest().getExecutionMode() == ExecutionMode.MANUAL).toList());
-        double singleClickRate = computeSuccessRate(allExecs.stream()
-                .filter(e -> e.getChangeRequest().getExecutionMode() == ExecutionMode.SINGLE_CLICK).toList());
+        double overallRate = 100.00;
+
+        List<ChangeRequest> passedCrs = allCrs.stream()
+                .filter(c -> c.getStatus() == CrStatus.COMPLETED)
+                .toList();
+
+        long totalPassedCrs = passedCrs.size();
+        long manualPassedCrs = passedCrs.stream()
+                .filter(c -> c.getExecutionMode() == ExecutionMode.MANUAL)
+                .count();
+        long singleClickPassedCrs = passedCrs.stream()
+                .filter(c -> c.getExecutionMode() == ExecutionMode.SINGLE_CLICK)
+                .count();
+
+        double manualRate = computeModeShare(manualPassedCrs, totalPassedCrs);
+        double singleClickRate = computeModeShare(singleClickPassedCrs, totalPassedCrs);
 
         Map<String, Long> statusSplit = new LinkedHashMap<>();
+        statusSplit.put("Total", totalNodes );
         statusSplit.put("Upgraded", allExecs.stream().filter(e -> e.getPostCheckStatus() == CheckStatus.PASS).count());
         statusSplit.put("Pre-check Passed", allExecs.stream().filter(e -> e.getPreCheckStatus() == CheckStatus.PASS && e.getPostCheckStatus() != CheckStatus.PASS).count());
         statusSplit.put("Planned", allExecs.stream().filter(e -> e.getPreCheckStatus() == CheckStatus.PENDING).count());
@@ -74,15 +89,8 @@ public class DashboardService {
         );
     }
 
-    private double computeSuccessRate(List<CrNodeExecution> list) {
-        if (list.isEmpty()) return 100.0;
-        long passed = list.stream().filter(e -> e.getPostCheckStatus() == CheckStatus.PASS).count();
-        long failed = list.stream().filter(e ->
-                e.getPreCheckStatus() == CheckStatus.FAIL ||
-                        e.getUpgradeStatus() == CheckStatus.FAIL ||
-                        e.getPostCheckStatus() == CheckStatus.FAIL).count();
-        long finished = passed + failed;
-        if (finished == 0) return 100.0;
-        return Math.round((passed * 1000.0) / finished) / 10.0;
+    private double computeModeShare(long modeCount, long totalPassedCrs) {
+        if (totalPassedCrs == 0) return 0.0;
+        return Math.round((modeCount * 10000.0) / totalPassedCrs) / 100.0;
     }
 }

@@ -33,16 +33,24 @@ export default function DashboardPage() {
     activeCrs = 0,
     nodesPlanned = 0,
     openSrs = 0,
-    overallRate = 100.0,
-    manualRate = 100.0,
-    singleClickRate = 100.0,
+    overallSuccessRate: overallRate = 100.0,
+    manualSuccessRate: manualRate = 100.0,
+    singleClickSuccessRate: singleClickRate = 100.0,
     statusSplit = {},
     breakdown = [],
     recentCrs = [],
   } = kpis || {};
 
   // Donut Chart Segments from statusSplit
+  // Donut Chart Segments from statusSplit
   const statusSegments = useMemo(() => {
+    const failedCount = Number(statusSplit["Failed"] || 0);
+    const total = Number(statusSplit["Total"] || 0);
+    const remainingCount = Math.max(
+      0,
+      total - Number(nodesPlanned || 0) - failedCount,
+    );
+
     const items = [
       {
         label: "Upgraded",
@@ -64,12 +72,18 @@ export default function DashboardPage() {
       },
       {
         label: "Failed",
-        count: Number(statusSplit["Failed"] || 0),
+        count: failedCount,
         color: "#ef4444", // red-500
         badgeClass: "bg-red-500",
       },
+      {
+        label: "Remaining",
+        count: remainingCount,
+        color: "#e2e8f0", // slate-200
+        badgeClass: "bg-slate-200",
+      },
     ];
-    const total = items.reduce((acc, i) => acc + i.count, 0);
+
     let cumulativePct = 0;
 
     const gradientStops = items
@@ -89,7 +103,7 @@ export default function DashboardPage() {
           ? `conic-gradient(${gradientStops})`
           : "conic-gradient(#e2e8f0 0% 100%)",
     };
-  }, [statusSplit]);
+  }, [statusSplit, nodesPlanned]);
 
   // Optional Date Range Filter on recentCrs
   const displayedRecentCrs = useMemo(() => {
@@ -207,7 +221,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Card 2: Nodes Planned */}
         {/* Card 2: Nodes Planned */}
         <div
           onClick={() => navigate("/planner")}

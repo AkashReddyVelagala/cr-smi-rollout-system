@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   X,
@@ -38,17 +38,17 @@ export default function CrDetailModal({
   const crNumber = cr.crNumber ?? "";
 
   // 1. Keep ALL hooks at the top BEFORE any conditional returns
-  const modalNodes = useMemo(() => {
-    const detailNodes = activeCrDetail?.nodes || activeCrDetail?.executions;
-    if (Array.isArray(detailNodes) && detailNodes.length > 0)
-      return detailNodes;
-    if (Array.isArray(nodes) && nodes.length > 0) return nodes;
-    return (allExecutions || []).filter(
-      (e) =>
-        (crId && String(e.crId) === String(crId)) ||
-        (crNumber && e.crNumber === crNumber),
-    );
-  }, [activeCrDetail, nodes, allExecutions, crId, crNumber]);
+  const detailNodes = activeCrDetail?.nodes || activeCrDetail?.executions;
+  const modalNodes =
+    Array.isArray(detailNodes) && detailNodes.length > 0
+      ? detailNodes
+      : Array.isArray(nodes) && nodes.length > 0
+        ? nodes
+        : allExecutions.filter(
+            (e) =>
+              (crId && String(e.crId) === String(crId)) ||
+              (crNumber && e.crNumber === crNumber),
+          );
 
   const [crStatus, setCrStatus] = useState(cr.status || "PLANNED");
   const allNodesCompleted =
@@ -165,6 +165,21 @@ export default function CrDetailModal({
     return <span className="badge badge-neutral">Pending</span>;
   };
 
+  const currentSavedStatus = (cr.status || "PLANNED").toUpperCase();
+
+  const ALLOWED_NEXT_STATUSES = {
+    PLANNED: ["SCHEDULED"],
+    SCHEDULED: ["IN_PROGRESS", "DEFERRED"],
+    IN_PROGRESS: ["COMPLETED", "FAILED"],
+    DEFERRED: ["SCHEDULED", "IN_PROGRESS"],
+    COMPLETED: [],
+    FAILED: ["IN_PROGRESS"],
+  };
+
+  const allowedNext = ALLOWED_NEXT_STATUSES[currentSavedStatus] || [];
+  const isOptionAllowed = (value) =>
+    value === currentSavedStatus || allowedNext.includes(value);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
       <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh]">
@@ -197,6 +212,7 @@ export default function CrDetailModal({
         </div>
 
         {/* Scrollable Content */}
+
         <div className="p-6 overflow-y-auto space-y-6">
           {/* 1. Update Overall CR Status */}
           <form
@@ -228,13 +244,26 @@ export default function CrDetailModal({
                   onChange={(e) => setCrStatus(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                 >
-                  <option value="PLANNED">Planned</option>
-                  <option value="SCHEDULED">Scheduled</option>
-                  <option value="IN_PROGRESS">In Progress</option>
-                  <option value="COMPLETED" disabled={!allNodesCompleted}>
-                    Completed
-                  </option>
-                  <option value="FAILED">Failed</option>
+                  {isOptionAllowed("PLANNED") && (
+                    <option value="PLANNED">Planned</option>
+                  )}
+                  {isOptionAllowed("SCHEDULED") && (
+                    <option value="SCHEDULED">Scheduled</option>
+                  )}
+                  {isOptionAllowed("IN_PROGRESS") && (
+                    <option value="IN_PROGRESS">In Progress</option>
+                  )}
+                  {isOptionAllowed("DEFERRED") && (
+                    <option value="DEFERRED">Deferred</option>
+                  )}
+                  {isOptionAllowed("COMPLETED") && (
+                    <option value="COMPLETED" disabled={!allNodesCompleted}>
+                      Completed
+                    </option>
+                  )}
+                  {isOptionAllowed("FAILED") && (
+                    <option value="FAILED">Failed</option>
+                  )}
                 </select>
               </div>
 
